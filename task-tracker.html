@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Monthly Daily Task Tracker</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --success: #4ade80;
+      --danger: #f87171;
+      --warning: #fbbf24;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 16px 60px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .month-nav {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .month-nav button {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      font-size: 1.2rem;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .month-nav button:hover {
+      background: var(--border);
+    }
+
+    .month-label {
+      font-size: 1.25rem;
+      font-weight: 600;
+      min-width: 180px;
+      text-align: center;
+    }
+
+    /* Progress Section */
+    .progress-section {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 700px) {
+      .progress-section {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .progress-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    .progress-card h2 {
+      font-size: 1rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+
+    /* Overall circle */
+    .overall-wrap {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .circle-progress {
+      position: relative;
+      width: 110px;
+      height: 110px;
+      flex-shrink: 0;
+    }
+
+    .circle-progress svg {
+      transform: rotate(-90deg);
+      width: 110px;
+      height: 110px;
+    }
+
+    .circle-bg {
+      fill: none;
+      stroke: var(--border);
+      stroke-width: 10;
+    }
+
+    .circle-fg {
+      fill: none;
+      stroke: var(--success);
+      stroke-width: 10;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.4s ease;
+    }
+
+    .circle-text {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 1.4rem;
+    }
+
+    .circle-text span {
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .overall-stats {
+      flex: 1;
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 0.95rem;
+    }
+
+    .stat-row .label { color: var(--muted); }
+    .stat-row .value { font-weight: 600; }
+
+    /* Per-task progress bars */
+    .task-progress-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .task-progress-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .task-progress-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+    }
+
+    .task-progress-header .name {
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 70%;
+    }
+
+    .task-progress-header .pct {
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bar-track {
+      height: 10px;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--success));
+      transition: width 0.35s ease;
+    }
+
+    /* Weekly Trend Chart */
+    .trend-card {
+      grid-column: 1 / -1;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 28px;
+    }
+
+    .trend-card h2 {
+      font-size: 1rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+
+    .chart-container {
+      position: relative;
+      width: 100%;
+      height: 220px;
+    }
+
+    .chart-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .chart-grid line {
+      stroke: var(--border);
+      stroke-width: 1;
+      stroke-dasharray: 4 4;
+    }
+
+    .chart-line {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .chart-area {
+      fill: url(#areaGradient);
+      opacity: 0.25;
+    }
+
+    .chart-dot {
+      fill: var(--accent);
+      stroke: var(--card);
+      stroke-width: 3;
+      transition: r 0.15s;
+    }
+
+    .chart-dot:hover {
+      r: 7;
+    }
+
+    .chart-label {
+      fill: var(--muted);
+      font-size: 12px;
+      text-anchor: middle;
+    }
+
+    .chart-y-label {
+      fill: var(--muted);
+      font-size: 11px;
+      text-anchor: end;
+    }
+
+    .chart-tooltip {
+      position: absolute;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.85rem;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s;
+      z-index: 10;
+      white-space: nowrap;
+    }
+
+    /* Task management */
+    .task-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 28px;
+    }
+
+    .task-panel h2 {
+      font-size: 1.1rem;
+      margin-bottom: 14px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .add-task {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .add-task input {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      color: var(--text);
+      font-size: 1rem;
+      outline: none;
+    }
+
+    .add-task input:focus {
+      border-color: var(--accent);
+    }
+
+    .add-task button {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      border-radius: 10px;
+      padding: 0 20px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .add-task button:hover {
+      background: var(--accent-hover);
+    }
+
+    .task-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .task-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px 6px 14px;
+      font-size: 0.95rem;
+    }
+
+    .task-chip button {
+      background: none;
+      border: none;
+      color: var(--danger);
+      cursor: pointer;
+      font-size: 1.1rem;
+      line-height: 1;
+      padding: 0 2px;
+    }
+
+    /* Calendar table */
+    .tracker-wrapper {
+      overflow-x: auto;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--card);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 700px;
+    }
+
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 10px 8px;
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    th {
+      background: #0f172a;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    th:first-child,
+    td:first-child {
+      text-align: left;
+      padding-left: 16px;
+      position: sticky;
+      left: 0;
+      background: var(--card);
+      z-index: 1;
+      min-width: 110px;
+    }
+
+    th:first-child {
+      background: #0f172a;
+      z-index: 3;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .day-header {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .day-number {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .weekend {
+      background: rgba(56, 189, 248, 0.04);
+    }
+
+    .today {
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    .today .day-header {
+      color: var(--accent);
+    }
+
+    input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--success);
+      cursor: pointer;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--muted);
+    }
+
+    .empty-state p {
+      margin-top: 8px;
+    }
+
+    footer {
+      margin-top: 24px;
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    @media (max-width: 600px) {
+      h1 { font-size: 1.4rem; }
+      .month-label { min-width: 140px; font-size: 1.1rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Daily Task Tracker</h1>
+      <div class="month-nav">
+        <button id="prevMonth" title="Previous month">‹</button>
+        <div class="month-label" id="monthLabel"></div>
+        <button id="nextMonth" title="Next month">›</button>
+      </div>
+    </header>
+
+    <!-- Progress Charts -->
+    <section class="progress-section" id="progressSection">
+      <div class="progress-card">
+        <h2>Overall Progress</h2>
+        <div class="overall-wrap">
+          <div class="circle-progress">
+            <svg viewBox="0 0 110 110">
+              <circle class="circle-bg" cx="55" cy="55" r="48"></circle>
+              <circle class="circle-fg" id="circleFg" cx="55" cy="55" r="48"
+                      stroke-dasharray="301.6" stroke-dashoffset="301.6"></circle>
+            </svg>
+            <div class="circle-text">
+              <div id="overallPct">0%</div>
+              <span>complete</span>
+            </div>
+          </div>
+          <div class="overall-stats">
+            <div class="stat-row">
+              <span class="label">Tasks completed</span>
+              <span class="value" id="statCompleted">0 / 0</span>
+            </div>
+            <div class="stat-row">
+              <span class="label">Days so far</span>
+              <span class="value" id="statDays">0</span>
+            </div>
+            <div class="stat-row">
+              <span class="label">Best streak</span>
+              <span class="value" id="statStreak">0 days</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="progress-card">
+        <h2>Progress by Goal</h2>
+        <div class="task-progress-list" id="taskProgressList"></div>
+      </div>
+    </section>
+
+    <!-- Weekly Trend Line Chart -->
+    <section class="trend-card" id="trendCard">
+      <h2>Weekly Completion Trend</h2>
+      <div class="chart-container" id="chartContainer">
+        <svg class="chart-svg" id="trendChart" viewBox="0 0 800 220" preserveAspectRatio="none"></svg>
+        <div class="chart-tooltip" id="chartTooltip"></div>
+      </div>
+    </section>
+
+    <section class="task-panel">
+      <h2>Your Goals / Tasks</h2>
+      <div class="add-task">
+        <input type="text" id="taskInput" placeholder="Add a new goal (e.g. Exercise, Read 20 pages…)" maxlength="40" />
+        <button id="addTaskBtn">Add</button>
+      </div>
+      <div class="task-list" id="taskList"></div>
+    </section>
+
+    <div class="tracker-wrapper">
+      <table id="trackerTable">
+        <thead>
+          <tr id="headerRow"></tr>
+        </thead>
+        <tbody id="bodyRows"></tbody>
+      </table>
+      <div class="empty-state" id="emptyState" style="display:none;">
+        <strong>No tasks yet</strong>
+        <p>Add some goals above to start tracking your month.</p>
+      </div>
+    </div>
+
+    <footer>
+      Data is saved automatically in your browser (localStorage).
+    </footer>
+  </div>
+
+  <script>
+    // ---------- State ----------
+    let current = new Date();
+    current.setDate(1);
+
+    let tasks = [];
+    let checks = {};
+
+    const STORAGE_KEY = "monthly-task-tracker-v1";
+    const CIRCUMFERENCE = 2 * Math.PI * 48;
+
+    // ---------- Helpers ----------
+    function formatMonthKey(date) {
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+    }
+
+    function getDaysInMonth(year, month) {
+      return new Date(year, month + 1, 0).getDate();
+    }
+
+    function load() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const data = JSON.parse(raw);
+          tasks = data.tasks || [];
+          checks = data.checks || {};
+        }
+      } catch (e) {
+        console.warn("Could not load saved data", e);
+      }
+    }
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ tasks, checks }));
+    }
+
+    function ensureMonthData(monthKey) {
+      if (!checks[monthKey]) checks[monthKey] = {};
+      tasks.forEach(t => {
+        if (!checks[monthKey][t.id]) checks[monthKey][t.id] = {};
+      });
+    }
+
+    // ---------- Progress Calculations ----------
+    function calcProgress() {
+      const year = current.getFullYear();
+      const month = current.getMonth();
+      const daysInMonth = getDaysInMonth(year, month);
+      const monthKey = formatMonthKey(current);
+      ensureMonthData(monthKey);
+
+      const today = new Date();
+      const isCurrentMonth = today.getFullYear() === year && today.getMonth() === month;
+      const relevantDays = isCurrentMonth ? today.getDate() : daysInMonth;
+
+      let totalPossible = 0;
+      let totalDone = 0;
+      const perTask = [];
+
+      tasks.forEach(task => {
+        let done = 0;
+        for (let d = 1; d <= relevantDays; d++) {
+          if (checks[monthKey][task.id] && checks[monthKey][task.id][d]) {
+            done++;
+          }
+        }
+        totalPossible += relevantDays;
+        totalDone += done;
+        perTask.push({
+          id: task.id,
+          name: task.name,
+          done,
+          total: relevantDays,
+          pct: relevantDays === 0 ? 0 : Math.round((done / relevantDays) * 100)
+        });
+      });
+
+      let bestStreak = 0;
+      let currentStreak = 0;
+      for (let d = 1; d <= relevantDays; d++) {
+        const allDone = tasks.length > 0 && tasks.every(t =>
+          checks[monthKey][t.id] && checks[monthKey][t.id][d]
+        );
+        if (allDone) {
+          currentStreak++;
+          bestStreak = Math.max(bestStreak, currentStreak);
+        } else {
+          currentStreak = 0;
+        }
+      }
+
+      const overallPct = totalPossible === 0 ? 0 : Math.round((totalDone / totalPossible) * 100);
+
+      return {
+        overallPct,
+        totalDone,
+        totalPossible,
+        relevantDays,
+        bestStreak,
+        perTask
+      };
+    }
+
+    // Weekly data: split month into weeks (1-7, 8-14, 15-21, 22-28, 29-end)
+    function calcWeeklyTrend() {
+      const year = current.getFullYear();
+      const month = current.getMonth();
+      const daysInMonth = getDaysInMonth(year, month);
+      const monthKey = formatMonthKey(current);
+      ensureMonthData(monthKey);
+
+      const today = new Date();
+      const isCurrentMonth = today.getFullYear() === year && today.getMonth() === month;
+      const maxDay = isCurrentMonth ? today.getDate() : daysInMonth;
+
+      const weeks = [];
+      const weekRanges = [
+        { start: 1, end: 7, label: "Week 1" },
+        { start: 8, end: 14, label: "Week 2" },
+        { start: 15, end: 21, label: "Week 3" },
+        { start: 22, end: 28, label: "Week 4" },
+        { start: 29, end: daysInMonth, label: "Week 5" }
+      ];
+
+      weekRanges.forEach(w => {
+        if (w.start > maxDay) return; // future week
+        const end = Math.min(w.end, maxDay, daysInMonth);
+        if (end < w.start) return;
+
+        let possible = 0;
+        let done = 0;
+
+        for (let d = w.start; d <= end; d++) {
+          tasks.forEach(task => {
+            possible++;
+            if (checks[monthKey][task.id] && checks[monthKey][task.id][d]) {
+              done++;
+            }
+          });
+        }
+
+        const pct = possible === 0 ? 0 : Math.round((done / possible) * 100);
+        weeks.push({
+          label: w.label,
+          start: w.start,
+          end,
+          pct,
+          done,
+          possible
+        });
+      });
+
+      return weeks;
+    }
+
+    function renderProgress() {
+      const progressSection = document.getElementById("progressSection");
+      const trendCard = document.getElementById("trendCard");
+
+      if (tasks.length === 0) {
+        progressSection.style.display = "none";
+        trendCard.style.display = "none";
+        return;
+      }
+      progressSection.style.display = "grid";
+      trendCard.style.display = "block";
+
+      const p = calcProgress();
+
+      // Circle
+      const offset = CIRCUMFERENCE - (p.overallPct / 100) * CIRCUMFERENCE;
+      document.getElementById("circleFg").style.strokeDashoffset = offset;
+      document.getElementById("overallPct").textContent = p.overallPct + "%";
+
+      // Stats
+      document.getElementById("statCompleted").textContent = `${p.totalDone} / ${p.totalPossible}`;
+      document.getElementById("statDays").textContent = p.relevantDays;
+      document.getElementById("statStreak").textContent = p.bestStreak + (p.bestStreak === 1 ? " day" : " days");
+
+      // Per-task bars
+      const list = document.getElementById("taskProgressList");
+      list.innerHTML = "";
+      p.perTask.forEach(t => {
+        const item = document.createElement("div");
+        item.className = "task-progress-item";
+        item.innerHTML = `
+          <div class="task-progress-header">
+            <span class="name">${escapeHtml(t.name)}</span>
+            <span class="pct">${t.done}/${t.total} · ${t.pct}%</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width:${t.pct}%"></div>
+          </div>
+        `;
+        list.appendChild(item);
+      });
+
+      // Weekly trend chart
+      renderWeeklyChart();
+    }
+
+    function renderWeeklyChart() {
+      const weeks = calcWeeklyTrend();
+      const svg = document.getElementById("trendChart");
+      const tooltip = document.getElementById("chartTooltip");
+      const container = document.getElementById("chartContainer");
+
+      if (weeks.length === 0) {
+        svg.innerHTML = `<text x="400" y="110" text-anchor="middle" fill="var(--muted)" font-size="14">No data yet</text>`;
+        return;
+      }
+
+      const width = 800;
+      const height = 220;
+      const padding = { top: 20, right: 30, bottom: 40, left: 50 };
+      const chartW = width - padding.left - padding.right;
+      const chartH = height - padding.top - padding.bottom;
+
+      // Build SVG
+      let html = `
+        <defs>
+          <linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.4"/>
+            <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <g class="chart-grid">
+      `;
+
+      // Horizontal grid lines + Y labels
+      for (let i = 0; i <= 4; i++) {
+        const y = padding.top + (chartH / 4) * i;
+        const val = 100 - i * 25;
+        html += `<line x1="${padding.left}" y1="${y}" x2="${width - padding.right}" y2="${y}"/>`;
+        html += `<text class="chart-y-label" x="${padding.left - 10}" y="${y + 4}">${val}%</text>`;
+      }
+
+      html += `</g>`;
+
+      // Points
+      const points = weeks.map((w, i) => {
+        const x = padding.left + (weeks.length === 1 ? chartW / 2 : (i / (weeks.length - 1)) * chartW);
+        const y = padding.top + chartH - (w.pct / 100) * chartH;
+        return { x, y, ...w };
+      });
+
+      // Area path
+      if (points.length > 0) {
+        let areaD = `M ${points[0].x} ${padding.top + chartH} `;
+        points.forEach(p => areaD += `L ${p.x} ${p.y} `);
+        areaD += `L ${points[points.length - 1].x} ${padding.top + chartH} Z`;
+        html += `<path class="chart-area" d="${areaD}"/>`;
+      }
+
+      // Line path
+      if (points.length > 1) {
+        const lineD = points.map((p, i) => (i === 0 ? `M ${p.x} ${p.y}` : `L ${p.x} ${p.y}`)).join(" ");
+        html += `<path class="chart-line" d="${lineD}"/>`;
+      } else if (points.length === 1) {
+        // single point - still draw a small horizontal line
+        html += `<path class="chart-line" d="M ${points[0].x - 20} ${points[0].y} L ${points[0].x + 20} ${points[0].y}"/>`;
+      }
+
+      // Dots + labels
+      points.forEach((p, i) => {
+        html += `
+          <circle class="chart-dot" cx="${p.x}" cy="${p.y}" r="5"
+                  data-label="${p.label}" data-pct="${p.pct}" data-done="${p.done}" data-possible="${p.possible}"
+                  data-range="${p.start}–${p.end}"/>
+          <text class="chart-label" x="${p.x}" y="${height - 12}">${p.label}</text>
+        `;
+      });
+
+      svg.innerHTML = html;
+
+      // Tooltip interactions
+      const dots = svg.querySelectorAll(".chart-dot");
+      dots.forEach(dot => {
+        dot.addEventListener("mouseenter", (e) => {
+          const label = dot.dataset.label;
+          const pct = dot.dataset.pct;
+          const done = dot.dataset.done;
+          const possible = dot.dataset.possible;
+          const range = dot.dataset.range;
+
+          tooltip.innerHTML = `<strong>${label}</strong> (${range})<br>${pct}% · ${done}/${possible} tasks`;
+          tooltip.style.opacity = "1";
+
+          const rect = container.getBoundingClientRect();
+          const svgRect = svg.getBoundingClientRect();
+          const cx = parseFloat(dot.getAttribute("cx"));
+          const cy = parseFloat(dot.getAttribute("cy"));
+
+          // Approximate pixel position
+          const scaleX = svgRect.width / 800;
+          const scaleY = svgRect.height / 220;
+          const left = (cx * scaleX) - tooltip.offsetWidth / 2;
+          const top = (cy * scaleY) - 50;
+
+          tooltip.style.left = Math.max(0, Math.min(left, rect.width - 140)) + "px";
+          tooltip.style.top = Math.max(0, top) + "px";
+        });
+
+        dot.addEventListener("mouseleave", () => {
+          tooltip.style.opacity = "0";
+        });
+      });
+    }
+
+    // ---------- Render ----------
+    function renderTasks() {
+      const list = document.getElementById("taskList");
+      list.innerHTML = "";
+
+      if (tasks.length === 0) {
+        list.innerHTML = `<span style="color:var(--muted);font-size:0.95rem;">No tasks added yet.</span>`;
+        return;
+      }
+
+      tasks.forEach(task => {
+        const chip = document.createElement("div");
+        chip.className = "task-chip";
+        chip.innerHTML = `
+          <span>${escapeHtml(task.name)}</span>
+          <button title="Remove task" data-id="${task.id}">×</button>
+        `;
+        chip.querySelector("button").addEventListener("click", () => removeTask(task.id));
+        list.appendChild(chip);
+      });
+    }
+
+    function renderTable() {
+      const year = current.getFullYear();
+      const month = current.getMonth();
+      const days = getDaysInMonth(year, month);
+      const monthKey = formatMonthKey(current);
+      ensureMonthData(monthKey);
+
+      const monthNames = [
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"
+      ];
+      document.getElementById("monthLabel").textContent = `${monthNames[month]} ${year}`;
+
+      const headerRow = document.getElementById("headerRow");
+      const bodyRows = document.getElementById("bodyRows");
+      const emptyState = document.getElementById("emptyState");
+      const table = document.getElementById("trackerTable");
+
+      if (tasks.length === 0) {
+        table.style.display = "none";
+        emptyState.style.display = "block";
+        return;
+      }
+
+      table.style.display = "table";
+      emptyState.style.display = "none";
+
+      headerRow.innerHTML = `<th>Day</th>`;
+      tasks.forEach(t => {
+        const th = document.createElement("th");
+        th.textContent = t.name;
+        headerRow.appendChild(th);
+      });
+
+      bodyRows.innerHTML = "";
+      const today = new Date();
+      const isCurrentMonth = today.getFullYear() === year && today.getMonth() === month;
+
+      for (let d = 1; d <= days; d++) {
+        const date = new Date(year, month, d);
+        const weekday = date.getDay();
+        const isWeekend = weekday === 0 || weekday === 6;
+        const isToday = isCurrentMonth && today.getDate() === d;
+
+        const tr = document.createElement("tr");
+        if (isWeekend) tr.classList.add("weekend");
+        if (isToday) tr.classList.add("today");
+
+        const dayCell = document.createElement("td");
+        const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+        dayCell.innerHTML = `
+          <div class="day-header">${dayNames[weekday]} ${d}</div>
+          <div class="day-number">${isToday ? "Today" : ""}</div>
+        `;
+        tr.appendChild(dayCell);
+
+        tasks.forEach(task => {
+          const td = document.createElement("td");
+          const checked = !!(checks[monthKey][task.id] && checks[monthKey][task.id][d]);
+
+          const cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.checked = checked;
+          cb.addEventListener("change", () => {
+            if (!checks[monthKey][task.id]) checks[monthKey][task.id] = {};
+            checks[monthKey][task.id][d] = cb.checked;
+            save();
+            renderProgress();
+          });
+
+          td.appendChild(cb);
+          tr.appendChild(td);
+        });
+
+        bodyRows.appendChild(tr);
+      }
+    }
+
+    function render() {
+      renderTasks();
+      renderTable();
+      renderProgress();
+    }
+
+    // ---------- Actions ----------
+    function addTask() {
+      const input = document.getElementById("taskInput");
+      const name = input.value.trim();
+      if (!name) return;
+
+      const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      tasks.push({ id, name });
+      input.value = "";
+      save();
+      render();
+    }
+
+    function removeTask(id) {
+      if (!confirm("Remove this task? Progress for it will be deleted.")) return;
+      tasks = tasks.filter(t => t.id !== id);
+      Object.keys(checks).forEach(mk => {
+        delete checks[mk][id];
+      });
+      save();
+      render();
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // ---------- Events ----------
+    document.getElementById("addTaskBtn").addEventListener("click", addTask);
+    document.getElementById("taskInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") addTask();
+    });
+
+    document.getElementById("prevMonth").addEventListener("click", () => {
+      current.setMonth(current.getMonth() - 1);
+      render();
+    });
+
+    document.getElementById("nextMonth").addEventListener("click", () => {
+      current.setMonth(current.getMonth() + 1);
+      render();
+    });
+
+    // ---------- Init ----------
+    load();
+    render();
+  </script>
+</body>
+</html>
